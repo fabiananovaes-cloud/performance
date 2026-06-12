@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Performance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#F0F2F5;color:#222;font-size:14px}
+.topbar{background:#1A1A2E;color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.topbar-title{font-size:17px;font-weight:bold}
+.topbar-sub{font-size:12px;color:#aaa;margin-top:2px}
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flabel{font-size:12px;color:#bbb}
+select{font-size:13px;padding:6px 12px;border-radius:6px;border:1px solid #ccc;background:#fff;cursor:pointer;color:#222}
+.tabs{background:#fff;border-bottom:2px solid #E8EAF0;padding:0 24px;display:flex;gap:4px;overflow-x:auto}
+.tab{padding:12px 20px;font-size:13px;font-weight:bold;color:#888;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;margin-bottom:-2px;transition:color .15s}
+.tab:hover{color:#378ADD}
+.tab.active{color:#1A1A2E;border-bottom-color:#378ADD}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;flex-shrink:0}
+.main{padding:20px 24px;max-width:1300px;margin:0 auto}
+.slabel{font-size:11px;font-weight:bold;color:#888;text-transform:uppercase;letter-spacing:.07em;margin:20px 0 10px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border-radius:10px;padding:14px 16px;border:1px solid #E8EAF0}
+.kpi-label{font-size:11px;color:#888;margin-bottom:6px}
+.kpi-value{font-size:20px;font-weight:bold;color:#1A1A2E}
+.kpi-sub{font-size:11px;color:#aaa;margin-top:3px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px}
+.card{background:#fff;border-radius:12px;padding:18px 20px;border:1px solid #E8EAF0}
+.card-title{font-size:14px;font-weight:bold;color:#1A1A2E;margin-bottom:2px}
+.card-sub{font-size:12px;color:#aaa;margin-bottom:14px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12px}
+.bar-name{width:100px;color:#555;flex-shrink:0}
+.bar-track{flex:1;height:7px;background:#F0F2F5;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .5s}
+.bar-val{width:80px;text-align:right;font-weight:bold;color:#1A1A2E}
+.bar-pct{width:36px;text-align:right;color:#aaa}
+.chart-wrap{position:relative;width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px;font-size:12px;color:#666}
+.legend span{display:flex;align-items:center;gap:5px}
+.lsq{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:#F5F7FA;font-weight:bold;color:#555;padding:9px 10px;text-align:left;border-bottom:1px solid #E8EAF0;white-space:nowrap}
+tbody td{padding:9px 10px;border-bottom:1px solid #F0F2F5;color:#333;vertical-align:middle}
+tbody tr:hover td{background:#F8F9FF}
+.tag{display:inline-block;font-size:11px;padding:2px 9px;border-radius:10px;font-weight:bold;white-space:nowrap}
+.tg{background:#E6F1FB;color:#0C447C}
+.tm{background:#EEEDFE;color:#3C3489}
+.tl{background:#EAF3DE;color:#27500A}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.ccrd{background:#fff;border-radius:10px;padding:14px 16px;border:2px solid transparent;cursor:pointer;transition:border-color .15s}
+.ccrd:hover{border-color:#378ADD}
+.ccrd.active{border-color:#378ADD;background:#EBF4FD}
+.ccrd-name{font-size:13px;font-weight:bold;color:#1A1A2E;margin-bottom:6px;display:flex;align-items:center;gap:7px}
+.ccrd-val{font-size:18px;font-weight:bold;color:#378ADD}
+.ccrd-sub{font-size:11px;color:#aaa;margin-top:2px}
+.empty-row td{color:#aaa;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">📊 Dashboard de Performance</div>
+    <div class="topbar-sub">Dimensa · Agger · Tô Segurado · Quiver</div>
+  </div>
+  <div class="controls">
+    <span class="flabel">Mês:</span>
+    <select id="sel-month" onchange="render()">
+      <option value="">Mai + Jun 2026</option>
+      <option value="2026-05">Maio 2026</option>
+      <option value="2026-06">Junho 2026</option>
+    </select>
+    <span class="flabel">Canal:</span>
+    <select id="sel-canal" onchange="render()">
+      <option value="">Todos os canais</option>
+      <option value="Google Ads">Google Ads</option>
+      <option value="Meta Ads">Meta Ads</option>
+      <option value="LinkedIn">LinkedIn</option>
+    </select>
+  </div>
+</div>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="main">
+  <div class="slabel">Visão geral — todos os clientes</div>
+  <div class="cards-grid" id="cards"></div>
+
+  <div class="slabel" id="dlabel">Detalhe</div>
+  <div class="kpi-grid" id="kpis"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Investimento por canal</div>
+      <div class="card-sub">Distribuição do budget</div>
+      <div id="cbars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top campanhas — investimento</div>
+      <div class="card-sub">8 maiores do período</div>
+      <div class="chart-wrap" style="height:230px"><canvas id="cChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Leads por canal</div>
+      <div class="card-sub">Volume e CPL médio (R$)</div>
+      <div class="legend" id="leg-l"></div>
+      <div class="chart-wrap" style="height:180px"><canvas id="lChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Conversões por canal</div>
+      <div class="card-sub">Volume e CPA médio (R$)</div>
+      <div class="legend" id="leg-v"></div>
+      <div class="chart-wrap" style="height:180px"><canvas id="vChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">CTR por canal (%)</div>
+      <div class="card-sub">Taxa de cliques média</div>
+      <div class="chart-wrap" style="height:160px"><canvas id="tChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">CPM por canal (R$)</div>
+      <div class="card-sub">Custo por mil impressões</div>
+      <div class="chart-wrap" style="height:160px"><canvas id="mChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-title">Detalhamento por campanha</div>
+    <div class="card-sub" id="tsub"></div>
+    <div style="overflow-x:auto;margin-top:8px">
+      <table>
+        <thead>
+          <tr><th>Mês</th><th>Canal</th><th>Campanha</th><th>Investimento</th><th>Impressões</th><th>Cliques</th><th>CTR</th><th>CPC</th><th>CPM</th><th>Leads</th><th>CPL</th><th>Conv.</th><th>CPA</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const RAW={"Dimensa": [{"canal": "Google Ads", "campanha": "Crédito e Risco", "tipo": "Pesquisa", "invest": 27123.17, "impressoes": 19528, "cliques": 965, "ctr": 4.94, "cpc": 28.11, "cpm": 1388.94, "leads": 0, "cpl": 0, "conversoes": 53.0, "cpa": 511.76, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Geração de Demanda [Vadu]", "tipo": "Geração de demanda", "invest": 0.34, "impressoes": 22, "cliques": 1, "ctr": 4.55, "cpc": 0.34, "cpm": 15.48, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Geração de Demanda [Vadu] #2", "tipo": "Geração de demanda", "invest": 514.38, "impressoes": 8672, "cliques": 138, "ctr": 11.09, "cpc": 3.73, "cpm": 59.31, "leads": 0, "cpl": 0, "conversoes": 2.0, "cpa": 257.19, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "[8DH] [Qualificar] WebCred", "tipo": "Pesquisa", "invest": 2656.2, "impressoes": 2697, "cliques": 113, "ctr": 4.19, "cpc": 23.51, "cpm": 984.87, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "P.Max RegWatch", "tipo": "Performance Max", "invest": 518.49, "impressoes": 3514, "cliques": 244, "ctr": 20.52, "cpc": 2.12, "cpm": 147.55, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "P.Max Crédito e Risco - rmkt", "tipo": "Performance Max", "invest": 4145.85, "impressoes": 153058, "cliques": 8265, "ctr": 8.62, "cpc": 0.5, "cpm": 27.09, "leads": 0, "cpl": 0, "conversoes": 12.33, "cpa": 336.23, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Background Check", "tipo": "Pesquisa", "invest": 1540.83, "impressoes": 2199, "cliques": 298, "ctr": 13.55, "cpc": 5.17, "cpm": 700.7, "leads": 0, "cpl": 0, "conversoes": 5.0, "cpa": 308.17, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "RegWatch", "tipo": "Pesquisa", "invest": 1680.73, "impressoes": 3011, "cliques": 67, "ctr": 2.23, "cpc": 25.09, "cpm": 558.2, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "P.Max Crédito e Risco", "tipo": "Performance Max", "invest": 5310.87, "impressoes": 21873, "cliques": 1852, "ctr": 18.63, "cpc": 2.87, "cpm": 242.8, "leads": 0, "cpl": 0, "conversoes": 13.05, "cpa": 406.85, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "P.Max WebCred", "tipo": "Performance Max", "invest": 1176.03, "impressoes": 19527, "cliques": 1111, "ctr": 10.09, "cpc": 1.06, "cpm": 60.23, "leads": 0, "cpl": 0, "conversoes": 1.0, "cpa": 1176.03, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Crédito e Risco - VADU Word", "tipo": "Pesquisa", "invest": 3246.97, "impressoes": 1628, "cliques": 211, "ctr": 12.96, "cpc": 15.39, "cpm": 1994.45, "leads": 0, "cpl": 0, "conversoes": 10.0, "cpa": 324.7, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Display [Vadu] #2", "tipo": "Display", "invest": 1378.42, "impressoes": 7182, "cliques": 904, "ctr": 23.5, "cpc": 1.52, "cpm": 191.93, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Display [Vadu]", "tipo": "Display", "invest": 869.78, "impressoes": 5095, "cliques": 244, "ctr": 9.99, "cpc": 3.56, "cpm": 170.71, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "--", "tipo": "--", "invest": 50162.05, "impressoes": 248006, "cliques": 14413, "ctr": 9.99, "cpc": 3.48, "cpm": 202.26, "leads": 0, "cpl": 0, "conversoes": 96.38, "cpa": 520.44, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Crédito e Risco - VADU Word #2", "tipo": "Pesquisa", "invest": 341.56, "impressoes": 188, "cliques": 39, "ctr": 20.74, "cpc": 8.76, "cpm": 1816.83, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Core Banking", "tipo": "Pesquisa", "invest": 547.08, "impressoes": 594, "cliques": 19, "ctr": 3.2, "cpc": 28.79, "cpm": 921.01, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "P.Max WebCred", "tipo": "Performance Max", "invest": 668.53, "impressoes": 11344, "cliques": 687, "ctr": 15.74, "cpc": 0.97, "cpm": 58.93, "leads": 0, "cpl": 0, "conversoes": 3.0, "cpa": 222.84, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Background Check", "tipo": "Pesquisa", "invest": 1405.14, "impressoes": 1819, "cliques": 277, "ctr": 15.23, "cpc": 5.07, "cpm": 772.48, "leads": 0, "cpl": 0, "conversoes": 5.0, "cpa": 281.03, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "P.Max Crédito e Risco", "tipo": "Performance Max", "invest": 2297.08, "impressoes": 14435, "cliques": 677, "ctr": 21.47, "cpc": 3.39, "cpm": 159.13, "leads": 0, "cpl": 0, "conversoes": 5.94, "cpa": 386.4, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "P.Max Crédito e Risco - rmkt", "tipo": "Performance Max", "invest": 1531.6, "impressoes": 92356, "cliques": 3226, "ctr": 4.37, "cpc": 0.47, "cpm": 16.58, "leads": 0, "cpl": 0, "conversoes": 11.0, "cpa": 139.24, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "[8DH] [Qualificar] WebCred", "tipo": "Pesquisa", "invest": 209.65, "impressoes": 128, "cliques": 15, "ctr": 11.72, "cpc": 13.98, "cpm": 1637.91, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Display [Vadu] #2", "tipo": "Display", "invest": 334.41, "impressoes": 672, "cliques": 191, "ctr": 28.42, "cpc": 1.75, "cpm": 497.63, "leads": 0, "cpl": 0, "conversoes": 31.0, "cpa": 10.79, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Crédito e Risco - VADU Word", "tipo": "Pesquisa", "invest": 113.03, "impressoes": 122, "cliques": 41, "ctr": 33.61, "cpc": 2.76, "cpm": 926.49, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Geração de Demanda [Vadu] #2", "tipo": "Geração de demanda", "invest": 234.28, "impressoes": 4231, "cliques": 87, "ctr": 6.97, "cpc": 2.69, "cpm": 55.37, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Crédito e Risco", "tipo": "Pesquisa", "invest": 11343.53, "impressoes": 4581, "cliques": 287, "ctr": 6.27, "cpc": 39.52, "cpm": 2476.21, "leads": 0, "cpl": 0, "conversoes": 15.0, "cpa": 756.24, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "--", "tipo": "--", "invest": 19025.9, "impressoes": 130470, "cliques": 5546, "ctr": 7.73, "cpc": 3.43, "cpm": 145.83, "leads": 0, "cpl": 0, "conversoes": 70.94, "cpa": 268.18, "month": "2026-06"}, {"canal": "LinkedIn", "campanha": "Conversão_ebook_maio", "tipo": "LinkedIn Ads", "invest": 1646.17, "impressoes": 1758, "cliques": 6, "ctr": 0.3413, "cpc": 274.36, "cpm": 936.39, "leads": 2, "cpl": 823.09, "conversoes": 0.0, "cpa": 0, "month": "2026-05"}, {"canal": "LinkedIn", "campanha": "Tráfego", "tipo": "LinkedIn Ads", "invest": 1054.8, "impressoes": 22297, "cliques": 405, "ctr": 1.8164, "cpc": 2.6, "cpm": 47.31, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "[8DH] Material Rico - Conversão", "tipo": "actions:lead", "invest": 830.96, "impressoes": 10754, "cliques": 70, "ctr": 0.0, "cpc": 0.0, "cpm": 77.27, "leads": 1, "cpl": 830.96, "conversoes": 0, "cpa": 0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "Dimensa Vadu", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 580.42, "impressoes": 6326, "cliques": 72, "ctr": 0.0, "cpc": 0.0, "cpm": 91.75, "leads": 6, "cpl": 96.74, "conversoes": 0, "cpa": 0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "Dimensa Vadu Basic — Para o site", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 1653.01, "impressoes": 17396, "cliques": 561, "ctr": 0.0, "cpc": 0.0, "cpm": 95.02, "leads": 8, "cpl": 206.63, "conversoes": 0, "cpa": 0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "[Reconhecimento] Vadu", "tipo": "estimated_ad_recallers", "invest": 1045.57, "impressoes": 369886, "cliques": 353, "ctr": 0.0, "cpc": 0.0, "cpm": 2.83, "leads": 0, "cpl": 0, "conversoes": 6200, "cpa": 0.17, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "Dimensa Vadu — Remarketing", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 2088.67, "impressoes": 39629, "cliques": 192, "ctr": 0.0, "cpc": 0.0, "cpm": 52.71, "leads": 2, "cpl": 1044.34, "conversoes": 0, "cpa": 0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "[8DH] Material Rico - Conversão", "tipo": "", "invest": 86.82, "impressoes": 917, "cliques": 8, "ctr": 0.0, "cpc": 0.0, "cpm": 94.68, "leads": 0, "cpl": 0, "conversoes": 0, "cpa": 0.0, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "Dimensa Vadu", "tipo": "", "invest": 207.2, "impressoes": 2880, "cliques": 82, "ctr": 0.0, "cpc": 0.0, "cpm": 71.94, "leads": 0, "cpl": 0, "conversoes": 0, "cpa": 0.0, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "Dimensa Vadu Basic — Para o site", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 383.11, "impressoes": 6635, "cliques": 335, "ctr": 0.0, "cpc": 0.0, "cpm": 57.74, "leads": 1, "cpl": 383.11, "conversoes": 0, "cpa": 0, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "[Reconhecimento] Vadu", "tipo": "estimated_ad_recallers", "invest": 401.59, "impressoes": 137988, "cliques": 124, "ctr": 0.0, "cpc": 0.0, "cpm": 2.91, "leads": 0, "cpl": 0, "conversoes": 2600, "cpa": 0.15, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "Dimensa Vadu — Remarketing", "tipo": "", "invest": 116.0, "impressoes": 2916, "cliques": 18, "ctr": 0.0, "cpc": 0.0, "cpm": 39.78, "leads": 0, "cpl": 0, "conversoes": 0, "cpa": 0.0, "month": "2026-06"}], "Agger": [{"canal": "Google Ads", "campanha": "Display", "tipo": "Display", "invest": 987.19, "impressoes": 88893, "cliques": 4180, "ctr": 4.7, "cpc": 0.24, "cpm": 11.11, "leads": 0, "cpl": 0, "conversoes": 856.12, "cpa": 1.15, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Search - Multicálculo", "tipo": "Pesquisa", "invest": 1473.17, "impressoes": 6388, "cliques": 1493, "ctr": 23.37, "cpc": 0.99, "cpm": 230.62, "leads": 0, "cpl": 0, "conversoes": 45.58, "cpa": 32.32, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "PMax: Display", "tipo": "Performance Max", "invest": 2573.73, "impressoes": 274053, "cliques": 10997, "ctr": 4.01, "cpc": 0.23, "cpm": 9.39, "leads": 0, "cpl": 0, "conversoes": 2360.78, "cpa": 1.09, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Search - PDC", "tipo": "Pesquisa", "invest": 604.12, "impressoes": 4336, "cliques": 638, "ctr": 14.71, "cpc": 0.95, "cpm": 139.33, "leads": 0, "cpl": 0, "conversoes": 63.22, "cpa": 9.56, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "PMax: Display - Remarketing", "tipo": "Performance Max", "invest": 1107.92, "impressoes": 153299, "cliques": 5143, "ctr": 3.36, "cpc": 0.22, "cpm": 7.23, "leads": 0, "cpl": 0, "conversoes": 1138.01, "cpa": 0.97, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "--", "tipo": "--", "invest": 6746.14, "impressoes": 526969, "cliques": 22451, "ctr": 4.26, "cpc": 0.3, "cpm": 12.8, "leads": 0, "cpl": 0, "conversoes": 4463.71, "cpa": 1.51, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Search - Multicálculo", "tipo": "Pesquisa", "invest": 1096.33, "impressoes": 3935, "cliques": 1140, "ctr": 28.97, "cpc": 0.96, "cpm": 278.61, "leads": 0, "cpl": 0, "conversoes": 36.0, "cpa": 30.45, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Search - PDC", "tipo": "Pesquisa", "invest": 345.02, "impressoes": 1907, "cliques": 385, "ctr": 20.19, "cpc": 0.9, "cpm": 180.92, "leads": 0, "cpl": 0, "conversoes": 23.37, "cpa": 14.76, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "PMax: Display", "tipo": "Performance Max", "invest": 1819.71, "impressoes": 277557, "cliques": 8849, "ctr": 3.19, "cpc": 0.21, "cpm": 6.56, "leads": 0, "cpl": 0, "conversoes": 1750.0, "cpa": 1.04, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "PMax: Display - Remarketing", "tipo": "Performance Max", "invest": 965.38, "impressoes": 185768, "cliques": 4511, "ctr": 2.43, "cpc": 0.21, "cpm": 5.2, "leads": 0, "cpl": 0, "conversoes": 1160.37, "cpa": 0.83, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Display", "tipo": "Display", "invest": 401.38, "impressoes": 68079, "cliques": 2006, "ctr": 2.95, "cpc": 0.2, "cpm": 5.9, "leads": 0, "cpl": 0, "conversoes": 363.98, "cpa": 1.1, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "--", "tipo": "--", "invest": 4627.82, "impressoes": 537246, "cliques": 16891, "ctr": 3.14, "cpc": 0.27, "cpm": 8.61, "leads": 0, "cpl": 0, "conversoes": 3333.73, "cpa": 1.39, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "Agger - Remarketing", "tipo": "", "invest": 1848.15, "impressoes": 147741, "cliques": 511, "ctr": 0.3459, "cpc": 3.62, "cpm": 12.51, "leads": 0, "cpl": 0, "conversoes": 0, "cpa": 0.0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "Agger - Reconhecimento", "tipo": "reach", "invest": 599.4, "impressoes": 422502, "cliques": 221, "ctr": 0.0523, "cpc": 2.71, "cpm": 1.42, "leads": 0, "cpl": 0, "conversoes": 338373, "cpa": 1.77, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "Agger - Plano de Saúde - Material Rico", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 253.72, "impressoes": 9461, "cliques": 185, "ctr": 1.9554, "cpc": 1.37, "cpm": 26.82, "leads": 51, "cpl": 4.97, "conversoes": 0, "cpa": 0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "Agger - Painel do Corretor", "tipo": "conversions:offsite_conversion.fb_pixel_custom.Painel do Corretor", "invest": 396.78, "impressoes": 19266, "cliques": 177, "ctr": 0.9187, "cpc": 2.24, "cpm": 20.59, "leads": 0, "cpl": 0, "conversoes": 15, "cpa": 26.45, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "Agger - Aggilizador - cidades", "tipo": "conversions:offsite_conversion.fb_pixel_custom.Contratação Etapa 1", "invest": 363.07, "impressoes": 20378, "cliques": 132, "ctr": 0.6478, "cpc": 2.75, "cpm": 17.82, "leads": 0, "cpl": 0, "conversoes": 4, "cpa": 90.77, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "Agger - Remarketing", "tipo": "", "invest": 697.95, "impressoes": 50258, "cliques": 187, "ctr": 0.3721, "cpc": 3.73, "cpm": 13.89, "leads": 0, "cpl": 0, "conversoes": 0, "cpa": 0.0, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "Agger - Reconhecimento", "tipo": "reach", "invest": 205.53, "impressoes": 152146, "cliques": 94, "ctr": 0.0618, "cpc": 2.19, "cpm": 1.35, "leads": 0, "cpl": 0, "conversoes": 144335, "cpa": 1.42, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "Agger - Plano de Saúde - Material Rico", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 70.41, "impressoes": 2320, "cliques": 42, "ctr": 1.8103, "cpc": 1.68, "cpm": 30.35, "leads": 13, "cpl": 5.42, "conversoes": 0, "cpa": 0, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "Agger - Aggilizador - cidades", "tipo": "", "invest": 62.09, "impressoes": 3400, "cliques": 21, "ctr": 0.6176, "cpc": 2.96, "cpm": 18.26, "leads": 0, "cpl": 0, "conversoes": 0, "cpa": 0.0, "month": "2026-06"}], "Tô Segurado": [{"canal": "Google Ads", "campanha": "Tô Segurado_Search | Moto", "tipo": "Pesquisa", "invest": 603.27, "impressoes": 3776, "cliques": 497, "ctr": 13.16, "cpc": 1.21, "cpm": 0, "leads": 0, "cpl": 0, "conversoes": 574.0, "cpa": 1.05, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Tô Segurado_Search | Carro", "tipo": "Pesquisa", "invest": 1216.9, "impressoes": 9995, "cliques": 1574, "ctr": 15.75, "cpc": 0.77, "cpm": 0, "leads": 0, "cpl": 0, "conversoes": 2030.0, "cpa": 0.6, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Tô Segurado_Search | Vida", "tipo": "Pesquisa", "invest": 305.57, "impressoes": 1833, "cliques": 234, "ctr": 12.77, "cpc": 1.31, "cpm": 0, "leads": 0, "cpl": 0, "conversoes": 14.0, "cpa": 21.83, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Tô Segurado_Search | Residência", "tipo": "Pesquisa", "invest": 368.33, "impressoes": 1970, "cliques": 233, "ctr": 11.83, "cpc": 1.58, "cpm": 0, "leads": 0, "cpl": 0, "conversoes": 13.0, "cpa": 28.33, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "--", "tipo": "--", "invest": 2494.06, "impressoes": 17574, "cliques": 2538, "ctr": 14.44, "cpc": 0.98, "cpm": 0, "leads": 0, "cpl": 0, "conversoes": 2631.0, "cpa": 0.95, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Tô Segurado_Search | Residência", "tipo": "Pesquisa", "invest": 135.5, "impressoes": 745, "cliques": 148, "ctr": 19.87, "cpc": 0.92, "cpm": 0, "leads": 0, "cpl": 0, "conversoes": 6.0, "cpa": 22.58, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Tô Segurado_Search | Carro", "tipo": "Pesquisa", "invest": 450.15, "impressoes": 4305, "cliques": 599, "ctr": 13.91, "cpc": 0.75, "cpm": 0, "leads": 0, "cpl": 0, "conversoes": 650.0, "cpa": 0.69, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Tô Segurado_Search | Vida", "tipo": "Pesquisa", "invest": 115.74, "impressoes": 1007, "cliques": 185, "ctr": 18.37, "cpc": 0.63, "cpm": 0, "leads": 0, "cpl": 0, "conversoes": 4.0, "cpa": 28.93, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Tô Segurado_Search | Moto", "tipo": "Pesquisa", "invest": 227.0, "impressoes": 1345, "cliques": 162, "ctr": 12.04, "cpc": 1.4, "cpm": 0, "leads": 0, "cpl": 0, "conversoes": 193.0, "cpa": 1.18, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "--", "tipo": "--", "invest": 928.38, "impressoes": 7402, "cliques": 1094, "ctr": 14.78, "cpc": 0.85, "cpm": 0, "leads": 0, "cpl": 0, "conversoes": 853.0, "cpa": 1.09, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "Reconhecimento", "tipo": "estimated_ad_recallers", "invest": 280.57, "impressoes": 153903, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 0, "cpl": 0, "conversoes": 4130, "cpa": 0.07, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "MOTO | Tô Segurado", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 810.87, "impressoes": 60268, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 79, "cpl": 10.26, "conversoes": 0, "cpa": 0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "[IG] PUB IDEAL SET. | Tô Segurado", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 2797.48, "impressoes": 141240, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 338, "cpl": 8.28, "conversoes": 0, "cpa": 0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "[FB] PUB IDEAL | Tô Segurado", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 1310.1, "impressoes": 76092, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 113, "cpl": 11.59, "conversoes": 0, "cpa": 0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "RMKT", "tipo": "conversions:offsite_conversion.fb_pixel_custom.Estimativa - meio", "invest": 318.9, "impressoes": 9851, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 0, "cpl": 0, "conversoes": 7, "cpa": 45.56, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "AUTO | Tô Segurado", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 138.42, "impressoes": 6912, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 4, "cpl": 34.6, "conversoes": 0, "cpa": 0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "Reconhecimento", "tipo": "estimated_ad_recallers", "invest": 87.83, "impressoes": 49550, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 0, "cpl": 0, "conversoes": 860, "cpa": 0.1, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "MOTO | Tô Segurado", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 292.95, "impressoes": 17608, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 31, "cpl": 9.45, "conversoes": 0, "cpa": 0, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "[IG] PUB IDEAL SET. | Tô Segurado", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 1269.2, "impressoes": 52806, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 152, "cpl": 8.35, "conversoes": 0, "cpa": 0, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "[FB] PUB IDEAL | Tô Segurado", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 455.35, "impressoes": 23460, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 43, "cpl": 10.59, "conversoes": 0, "cpa": 0, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "RMKT", "tipo": "conversions:offsite_conversion.fb_pixel_custom.Estimativa - meio", "invest": 183.7, "impressoes": 4477, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 0, "cpl": 0, "conversoes": 3, "cpa": 61.23, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "AUTO | Tô Segurado", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 180.23, "impressoes": 11123, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 9, "cpl": 20.03, "conversoes": 0, "cpa": 0, "month": "2026-06"}], "Quiver": [{"canal": "Google Ads", "campanha": "Pesquisa | Multicálculo", "tipo": "Pesquisa", "invest": 1886.81, "impressoes": 1887, "cliques": 104, "ctr": 5.51, "cpc": 18.14, "cpm": 999.9, "leads": 0, "cpl": 0, "conversoes": 6.0, "cpa": 314.47, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Pesquisa | Gestão", "tipo": "Pesquisa", "invest": 2310.6, "impressoes": 2829, "cliques": 138, "ctr": 4.88, "cpc": 16.74, "cpm": 816.76, "leads": 0, "cpl": 0, "conversoes": 11.0, "cpa": 210.05, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Pesquisa | Quiver", "tipo": "Pesquisa", "invest": 2948.65, "impressoes": 8812, "cliques": 2297, "ctr": 26.07, "cpc": 1.28, "cpm": 334.62, "leads": 0, "cpl": 0, "conversoes": 143.25, "cpa": 20.58, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Discovery :: Soluções Clientes", "tipo": "Geração de demanda", "invest": 304.29, "impressoes": 78638, "cliques": 2526, "ctr": 3.21, "cpc": 0.12, "cpm": 3.87, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Discovery :: Figital", "tipo": "Geração de demanda", "invest": 304.25, "impressoes": 91367, "cliques": 3211, "ctr": 3.51, "cpc": 0.09, "cpm": 3.33, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "--", "tipo": "--", "invest": 7754.59, "impressoes": 183533, "cliques": 8276, "ctr": 4.51, "cpc": 0.94, "cpm": 42.25, "leads": 0, "cpl": 0, "conversoes": 160.25, "cpa": 48.39, "month": "2026-05"}, {"canal": "Google Ads", "campanha": "Pesquisa | Multicálculo", "tipo": "Pesquisa", "invest": 891.0, "impressoes": 959, "cliques": 46, "ctr": 4.8, "cpc": 19.37, "cpm": 929.1, "leads": 0, "cpl": 0, "conversoes": 3.0, "cpa": 297.0, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Discovery :: Figital", "tipo": "Geração de demanda", "invest": 120.04, "impressoes": 34842, "cliques": 1131, "ctr": 3.25, "cpc": 0.11, "cpm": 3.45, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Discovery :: Soluções Clientes", "tipo": "Geração de demanda", "invest": 120.97, "impressoes": 29305, "cliques": 1000, "ctr": 3.41, "cpc": 0.12, "cpm": 4.13, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0.0, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Pesquisa | Quiver", "tipo": "Pesquisa", "invest": 1289.31, "impressoes": 3542, "cliques": 925, "ctr": 26.12, "cpc": 1.39, "cpm": 364.01, "leads": 0, "cpl": 0, "conversoes": 59.0, "cpa": 21.85, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "Pesquisa | Gestão", "tipo": "Pesquisa", "invest": 963.26, "impressoes": 840, "cliques": 65, "ctr": 7.74, "cpc": 14.82, "cpm": 1146.74, "leads": 0, "cpl": 0, "conversoes": 7.0, "cpa": 137.61, "month": "2026-06"}, {"canal": "Google Ads", "campanha": "--", "tipo": "--", "invest": 3384.58, "impressoes": 69488, "cliques": 3167, "ctr": 4.56, "cpc": 1.07, "cpm": 48.71, "leads": 0, "cpl": 0, "conversoes": 69.0, "cpa": 49.05, "month": "2026-06"}, {"canal": "LinkedIn", "campanha": "tráfego - carrossel - 27.03", "tipo": "LinkedIn Ads", "invest": 1158.71, "impressoes": 37421, "cliques": 801, "ctr": 2.1405, "cpc": 1.45, "cpm": 30.96, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0, "month": "2026-05"}, {"canal": "LinkedIn", "campanha": "single", "tipo": "LinkedIn Ads", "invest": 1160.01, "impressoes": 93554, "cliques": 1565, "ctr": 1.6728, "cpc": 0.74, "cpm": 12.4, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0, "month": "2026-05"}, {"canal": "LinkedIn", "campanha": "video", "tipo": "LinkedIn Ads", "invest": 1154.49, "impressoes": 10940, "cliques": 1143, "ctr": 10.4479, "cpc": 1.01, "cpm": 105.53, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0, "month": "2026-05"}, {"canal": "LinkedIn", "campanha": "tráfego - carrossel - 27.03", "tipo": "LinkedIn Ads", "invest": 474.09, "impressoes": 10875, "cliques": 279, "ctr": 2.5655, "cpc": 1.7, "cpm": 43.59, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0, "month": "2026-06"}, {"canal": "LinkedIn", "campanha": "single", "tipo": "LinkedIn Ads", "invest": 471.87, "impressoes": 33524, "cliques": 647, "ctr": 1.93, "cpc": 0.73, "cpm": 14.08, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0, "month": "2026-06"}, {"canal": "LinkedIn", "campanha": "video", "tipo": "LinkedIn Ads", "invest": 476.88, "impressoes": 4041, "cliques": 533, "ctr": 13.1898, "cpc": 0.89, "cpm": 118.01, "leads": 0, "cpl": 0, "conversoes": 0.0, "cpa": 0, "month": "2026-06"}, {"canal": "Meta Ads", "campanha": "[Conversões] Cadastros", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 3508.35, "impressoes": 209226, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 321, "cpl": 10.93, "conversoes": 0, "cpa": 0, "month": "2026-05"}, {"canal": "Meta Ads", "campanha": "[Conversões] Cadastros", "tipo": "actions:offsite_conversion.fb_pixel_lead", "invest": 1358.89, "impressoes": 76247, "cliques": 0, "ctr": 0.0, "cpc": 0.0, "cpm": 0.0, "leads": 109, "cpl": 12.47, "conversoes": 0, "cpa": 0, "month": "2026-06"}]};
+const CLIENTS=["Dimensa","Agger","Tô Segurado","Quiver"];
+const CC=["#378ADD","#7F77DD","#E24B4A","#639922"];
+const CH={"Google Ads":{c:"#378ADD",t:"tg"},"Meta Ads":{c:"#7F77DD",t:"tm"},"LinkedIn":{c:"#639922",t:"tl"}};
+const MN={"2026-05":"Maio 2026","2026-06":"Junho 2026"};
+let active="Dimensa",ci={};
+
+const $=id=>document.getElementById(id);
+const brl=v=>"R$ "+(parseFloat(v)||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const intf=v=>Math.round(parseFloat(v)||0).toLocaleString("pt-BR");
+const fpct=v=>(parseFloat(v)||0).toFixed(2)+"%";
+
+function filt(client){
+  const m=$("sel-month").value, c=$("sel-canal").value;
+  let rows=RAW[client]||[];
+  if(m) rows=rows.filter(r=>r.month===m);
+  if(c) rows=rows.filter(r=>r.canal===c);
+  return rows;
+}
+
+function buildTabs(){
+  $("tabs").innerHTML=CLIENTS.map((c,i)=>
+    `<div class="tab ${c===active?"active":""}" onclick="go('${c}')"><span class="dot" style="background:${CC[i]}"></span>${c}</div>`
+  ).join("");
+}
+function go(c){active=c;buildTabs();render();}
+
+function render(){
+  const m=$("sel-month").value,c=$("sel-canal").value;
+  const ml=m?MN[m]:"Mai+Jun 2026",cl=c||"Todos os canais";
+  $("dlabel").textContent="Detalhe: "+active;
+  $("tsub").textContent=active+" · "+cl+" · "+ml;
+  const rs=filt(active);
+  renderCards();renderKPIs(rs);renderCBars(rs);
+  renderCampChart(rs);renderLeadsChart(rs);renderConvChart(rs);
+  renderCtrChart(rs);renderCpmChart(rs);renderTable(rs);
+}
+
+function renderCards(){
+  $("cards").innerHTML=CLIENTS.map((c,i)=>{
+    const rs=filt(c);
+    const inv=rs.reduce((s,r)=>s+(r.invest||0),0);
+    const ld=rs.reduce((s,r)=>s+(r.leads||0),0);
+    const cv=rs.reduce((s,r)=>s+(r.conversoes||0),0);
+    return`<div class="ccrd ${c===active?"active":""}" onclick="go('${c}')">
+      <div class="ccrd-name"><span class="dot" style="background:${CC[i]}"></span>${c}</div>
+      <div class="ccrd-val">${brl(inv)}</div>
+      <div class="ccrd-sub">${intf(ld)} leads · ${intf(cv)} conv.</div>
+    </div>`;
+  }).join("");
+}
+
+function renderKPIs(rs){
+  const inv=rs.reduce((s,r)=>s+(r.invest||0),0);
+  const imp=rs.reduce((s,r)=>s+(r.impressoes||0),0);
+  const clk=rs.reduce((s,r)=>s+(r.cliques||0),0);
+  const ld=rs.reduce((s,r)=>s+(r.leads||0),0);
+  const cv=rs.reduce((s,r)=>s+(r.conversoes||0),0);
+  $("kpis").innerHTML=[
+    {l:"Investimento",v:brl(inv),s:rs.length+" camp."},
+    {l:"Impressões",v:intf(imp),s:""},
+    {l:"Cliques",v:intf(clk),s:imp?"CTR "+fpct(clk/imp*100):""},
+    {l:"CPC médio",v:clk?brl(inv/clk):"—",s:""},
+    {l:"CPM médio",v:imp?brl(inv/imp*1000):"—",s:""},
+    {l:"Leads",v:intf(ld),s:ld?"CPL "+brl(inv/ld):""},
+    {l:"Conversões",v:intf(cv),s:cv?"CPA "+brl(inv/cv):""},
+    {l:"CPA médio",v:cv?brl(inv/cv):"—",s:""},
+  ].map(k=>`<div class="kpi"><div class="kpi-label">${k.l}</div><div class="kpi-value">${k.v}</div><div class="kpi-sub">${k.s}</div></div>`).join("");
+}
+
+function renderCBars(rs){
+  const tot={};rs.forEach(r=>{tot[r.canal]=(tot[r.canal]||0)+(r.invest||0);});
+  const g=Object.values(tot).reduce((a,b)=>a+b,0);
+  $("cbars").innerHTML=Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{
+    const p=g?Math.round(v/g*100):0,col=(CH[c]||{c:"#aaa"}).c;
+    return`<div class="bar-row"><div class="bar-name">${c}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${col}"></div></div>
+      <div class="bar-val">${brl(v)}</div><div class="bar-pct">${p}%</div></div>`;
+  }).join("")||'<p style="color:#aaa;font-size:12px">Sem dados</p>';
+}
+
+function mk(id,cfg){if(ci[id])ci[id].destroy();ci[id]=new Chart($(id),cfg);}
+
+function renderCampChart(rs){
+  const top=[...rs].sort((a,b)=>(b.invest||0)-(a.invest||0)).slice(0,8);
+  mk("cChart",{type:"bar",
+    data:{labels:top.map(r=>r.campanha.length>34?r.campanha.slice(0,32)+"…":r.campanha),
+      datasets:[{data:top.map(r=>r.invest||0),backgroundColor:top.map(r=>(CH[r.canal]||{c:"#aaa"}).c),borderRadius:4}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>"R$ "+c.raw.toLocaleString("pt-BR",{minimumFractionDigits:2})}}},
+      scales:{x:{ticks:{font:{size:10},color:"#888",callback:v=>"R$"+v.toLocaleString("pt-BR")},grid:{color:"rgba(0,0,0,0.05)"}},
+        y:{ticks:{font:{size:10},color:"#555"},grid:{display:false}}}}});
+}
+
+function dualBar(cid,lid,rs,getVol,colorLine,labV,labL){
+  const canais=[...new Set(rs.map(r=>r.canal))];
+  $(lid).innerHTML=`<span><span class="lsq" style="background:#aaa"></span>${labV}</span>
+    <span><span class="lsq" style="background:${colorLine};border-radius:50%"></span>${labL}</span>`;
+  const vol=canais.map(c=>getVol(rs.filter(r=>r.canal===c)));
+  const cost=canais.map((c,i)=>{const inv=rs.filter(r=>r.canal===c).reduce((s,r)=>s+(r.invest||0),0);return vol[i]?inv/vol[i]:0;});
+  mk(cid,{type:"bar",data:{labels:canais,datasets:[
+    {type:"bar",data:vol,backgroundColor:canais.map(c=>(CH[c]||{c:"#aaa"}).c+"99"),borderColor:canais.map(c=>(CH[c]||{c:"#aaa"}).c),borderWidth:1,yAxisID:"y"},
+    {type:"line",data:cost,borderColor:colorLine,backgroundColor:colorLine+"33",tension:.3,pointRadius:5,borderWidth:2,yAxisID:"y2"}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{font:{size:11},color:"#888"},grid:{display:false}},
+      y:{ticks:{font:{size:11},color:"#888"},grid:{color:"rgba(0,0,0,0.05)"}},
+      y2:{position:"right",ticks:{font:{size:11},color:"#888",callback:v=>"R$"+v.toFixed(0)},grid:{display:false}}}}});
+}
+
+function renderLeadsChart(rs){dualBar("lChart","leg-l",rs,r=>r.reduce((s,x)=>s+(x.leads||0),0),"#E24B4A","Leads","CPL (R$)");}
+function renderConvChart(rs){dualBar("vChart","leg-v",rs,r=>r.reduce((s,x)=>s+(x.conversoes||0),0),"#BA7517","Conversões","CPA (R$)");}
+
+function singleBar(cid,rs,getFn,tickCb){
+  const canais=[...new Set(rs.map(r=>r.canal))];
+  mk(cid,{type:"bar",data:{labels:canais,datasets:[{data:canais.map(c=>getFn(rs.filter(r=>r.canal===c))),
+    backgroundColor:canais.map(c=>(CH[c]||{c:"#aaa"}).c+"bb"),borderColor:canais.map(c=>(CH[c]||{c:"#aaa"}).c),borderWidth:1,borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{font:{size:11},color:"#888"},grid:{display:false}},
+        y:{ticks:{font:{size:11},color:"#888",callback:tickCb},grid:{color:"rgba(0,0,0,0.05)"}}}}});
+}
+
+function renderCtrChart(rs){singleBar("tChart",rs,r=>{
+  const imp=r.reduce((s,x)=>s+(x.impressoes||0),0),clk=r.reduce((s,x)=>s+(x.cliques||0),0);
+  return imp?parseFloat((clk/imp*100).toFixed(2)):0;},v=>v+"%");}
+
+function renderCpmChart(rs){singleBar("mChart",rs,r=>{
+  const inv=r.reduce((s,x)=>s+(x.invest||0),0),imp=r.reduce((s,x)=>s+(x.impressoes||0),0);
+  return imp?parseFloat((inv/imp*1000).toFixed(2)):0;},v=>"R$"+v.toFixed(2));}
+
+function renderTable(rs){
+  const sorted=[...rs].sort((a,b)=>(b.invest||0)-(a.invest||0));
+  $("tbody").innerHTML=sorted.length?sorted.map(r=>{
+    const t=(CH[r.canal]||{t:""}).t;
+    return`<tr><td>${MN[r.month]||r.month}</td>
+      <td><span class="tag ${t}">${r.canal}</span></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.campanha}">${r.campanha}</td>
+      <td>${brl(r.invest)}</td><td>${intf(r.impressoes)}</td><td>${intf(r.cliques)}</td>
+      <td>${fpct(r.ctr)}</td><td>${brl(r.cpc)}</td><td>${brl(r.cpm)}</td>
+      <td>${intf(r.leads)}</td><td>${r.leads?brl(r.cpl):"—"}</td>
+      <td>${intf(r.conversoes)}</td><td>${r.conversoes?brl(r.cpa):"—"}</td></tr>`;
+  }).join(""):`<tr class="empty-row"><td colspan="13">Sem campanhas para este filtro</td></tr>`;
+}
+
+buildTabs();render();
+</script>
+</body>
+</html>
